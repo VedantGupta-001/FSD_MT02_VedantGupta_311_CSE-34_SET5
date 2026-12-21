@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            margin: 0;
+            padding: 32px 16px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 680px;
+            margin: auto;
+            background: #ffffff;
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgb(15 23 42 / 0.08);
+            border: 1px solid #e2e8f0;
+        }
+
+        h1 {
+            margin: 0 0 20px;
+            font-size: 1.75rem;
+            text-align: center;
+            letter-spacing: -0.02em;
+        }
+
+        h2 {
+            margin: 24px 0 12px;
+            font-size: 1.15rem;
+            color: #334155;
+        }
+
+        #taskForm {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        input, select, button {
+            font: inherit;
+            font-size: 0.95rem;
+            padding: 10px 12px;
+            border-radius: 8px;
+        }
+
+        input, select {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #0f172a;
+        }
+
+        input {
+            flex: 1 1 220px;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            font-weight: 500;
+            transition: box-shadow 150ms ease-out, scale 150ms ease-out, background-color 150ms ease-out;
+        }
+
+        button:hover {
+            box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+        }
+
+        button:active {
+            scale: 0.97;
+        }
+
+        :where(button, input, select):focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 3px;
+        }
+
+        .add {
+            background: #2563eb;
+            color: #ffffff;
+            padding-inline: 18px;
+        }
+
+        .add:hover {
+            background: #1d4ed8;
+        }
+
+        .done {
+            background: #16a34a;
+            color: #ffffff;
+        }
+
+        .done:hover {
+            background: #15803d;
+        }
+
+        .delete {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        .delete:hover {
+            background: #b91c1c;
+        }
+
+        .filter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .filter label {
+            font-weight: 500;
+            color: #475569;
+        }
+
+        .task {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            gap: 12px;
+            background: #f8fafc;
+        }
+
+        .task-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-title {
+            margin: 0 0 6px;
+            font-weight: 600;
+            word-break: break-word;
+        }
+
+        .task-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .priority-low {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .priority-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .priority-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-pending {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .status-done {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: #64748b;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #64748b;
+            padding: 24px 12px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            margin: 0;
+        }
+
+        #message {
+            margin: 14px 0 0;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        #message.success {
+            display: block;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        #message.error {
+            display: block;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Task Manager</h1>
+
+    <form id="taskForm">
+        <input type="text" id="title" aria-label="Task title" placeholder="Enter task title" required>
+
+        <select id="priority" aria-label="Task priority">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+        </select>
+
+        <button class="add" type="submit">Add Task</button>
+    </form>
+
+    <div class="filter">
+        <label for="filter">Filter Tasks:</label>
+
+        <select id="filter">
+            <option value="All">All</option>
+            <option value="Pending">Pending</option>
+            <option value="Done">Done</option>
+        </select>
+    </div>
+
+    <h2>My Tasks</h2>
+
+    <div id="taskList"></div>
+
+    <p id="message" aria-live="polite"></p>
+
+</div>
+
+<script>
+    const taskForm = document.getElementById("taskForm");
+    const taskList = document.getElementById("taskList");
+    const filter = document.getElementById("filter");
+    const message = document.getElementById("message");
+
+    function showMessage(text, type) {
+        message.textContent = text;
+        message.className = text ? type : "";
+    }
+
+    async function loadTasks() {
+        try {
+            const response = await fetch("/api/tasks?status=" + encodeURIComponent(filter.value));
+            const tasks = await response.json();
+
+            if (!response.ok) {
+                throw new Error(tasks.error);
+            }
+
+            taskList.innerHTML = "";
+            showMessage("", "");
+
+            if (tasks.length === 0) {
+                const empty = document.createElement("p");
+                empty.className = "empty-state";
+                empty.textContent = "No tasks found.";
+                taskList.appendChild(empty);
+                return;
+            }
+
+            tasks.forEach(task => {
+                const div = document.createElement("div");
+                div.className = "task";
+
+                const info = document.createElement("div");
+                info.className = "task-info";
+
+                const title = document.createElement("p");
+                title.className = "task-title";
+                title.textContent = task.title;
+                if (task.done) {
+                    title.classList.add("completed");
+                }
+
+                const meta = document.createElement("div");
+                meta.className = "task-meta";
+
+                const priority = document.createElement("span");
+                priority.className = "badge priority-" + task.priority.toLowerCase();
+                priority.textContent = task.priority + " Priority";
+
+                const status = document.createElement("span");
+                status.className = "badge " + (task.done ? "status-done" : "status-pending");
+                status.textContent = task.done ? "Done" : "Pending";
+
+                meta.append(priority, status);
+                info.append(title, meta);
+
+                const actions = document.createElement("div");
+                actions.className = "task-actions";
+
+                const toggleButton = document.createElement("button");
+                toggleButton.className = "done";
+                toggleButton.textContent = task.done ? "Undo" : "Done";
+                toggleButton.onclick = () => updateTask(task);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.className = "delete";
+                deleteButton.textContent = "Delete";
+                deleteButton.onclick = () => deleteTask(task.id);
+
+                actions.append(toggleButton, deleteButton);
+                div.append(info, actions);
+                taskList.appendChild(div);
+            });
+
+        } catch (err) {
+            showMessage(err.message, "error");
+        }
+    }
+
+    // Add task
+    taskForm.addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const title = document.getElementById("title").value;
+        const priority = document.getElementById("priority").value;
+
+        try {
+            const response = await fetch("/api/tasks", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ title, priority })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error);
+            }
+
+            taskForm.reset();
+            await loadTasks();
+            showMessage("Task added successfully.", "success");
+
+        } catch (err) {
+            showMessage(err.message, "error");
+        }
+    });
+
+    // Update task status
+    async function updateTask(task) {
+        try {
+            const response = await fetch("/api/tasks/" + encodeURIComponent(task.id), {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ done: !task.done })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error);
+            }
+
+            await loadTasks();
+            showMessage("Task updated successfully.", "success");
+
+        } catch (err) {
+            showMessage(err.message, "error");
+        }
+    }
+
+    // Delete task
+    async function deleteTask(id) {
+        try {
+            const response = await fetch("/api/tasks/" + encodeURIComponent(id), {
+                method: "DELETE"
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error);
+            }
+
+            await loadTasks();
+            showMessage("Task deleted successfully.", "success");
+
+        } catch (err) {
+            showMessage(err.message, "error");
+        }
+    }
+
+    // Filter tasks
+    filter.addEventListener("change", loadTasks);
+
+    loadTasks();
+</script>
+
+</body>
+</html>
